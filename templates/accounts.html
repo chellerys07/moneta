@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+{% block title %}Accounts | Moneta{% endblock %}
+{% block page_title %}Accounts{% endblock %}
+{% block page_subtitle %}{% if true %}<p>Manage your cash, bank accounts, and e-wallets in one place.</p>{% endif %}{% endblock %}
+{% block page_head %}{% endblock %}
+{% block page_styles %}<style>
+
+        * { box-sizing: border-box; }
+
+        a { color: #394D5A; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        header, .panel, .account-card, .summary-card {
+            background: #fff;
+            border: 1px solid #DCE1E3;
+            border-radius: 12px;
+            padding: 22px;
+        }
+
+        header { margin-bottom: 20px; }
+        h1 { margin: 0 0 8px; font-size: 28px; }
+        h2 { margin: 0 0 18px; font-size: 20px; }
+        h3 { margin: 0; font-size: 17px; }
+        p { color: #718995; line-height: 1.5; }
+
+        .overview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .summary-card { padding: 17px 19px; }
+        .summary-label {
+            display: block;
+            margin-bottom: 9px;
+            color: #718995;
+            font-size: 12px;
+        }
+        .summary-value {
+            font-size: 21px;
+            font-weight: 700;
+            overflow-wrap: anywhere;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+            gap: 20px;
+            align-items: start;
+        }
+
+        .form-group { margin-bottom: 15px; }
+        label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #444;
+        }
+
+        input, select {
+            width: 100%;
+            min-height: 42px;
+            padding: 10px 12px;
+            border: 1px solid #d9d9df;
+            border-radius: 8px;
+            background: #fff;
+            color: #242424;
+            font: inherit;
+            font-size: 14px;
+        }
+        input:focus, select:focus {
+            outline: 2px solid #d9d1f4;
+            border-color: #394D5A;
+        }
+
+        button {
+            border: 0;
+            border-radius: 8px;
+            padding: 10px 14px;
+            background: #394D5A;
+            color: #fff;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        button:hover { background: #49378f; }
+        .submit-button { width: 100%; min-height: 43px; margin-top: 4px; }
+
+        .accounts-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .accounts-heading h2 { margin: 0; }
+        .count-label { color: #888; font-size: 12px; }
+
+        .account-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 14px;
+        }
+
+        .account-card { padding: 18px; }
+        .account-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .account-type {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 20px;
+            background: #f0edfa;
+            color: #394D5A;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: capitalize;
+            white-space: nowrap;
+        }
+
+        .balance-label {
+            display: block;
+            color: #718995;
+            font-size: 12px;
+            margin-bottom: 6px;
+        }
+        .balance-value {
+            font-size: 22px;
+            font-weight: 700;
+            overflow-wrap: anywhere;
+        }
+
+        .account-details {
+            margin: 15px 0;
+            padding-top: 13px;
+            border-top: 1px solid #eee;
+            color: #718995;
+            font-size: 12px;
+        }
+
+        .delete-button {
+            width: 100%;
+            color: #b42318;
+            background: #fff0ee;
+        }
+        .delete-button:hover { background: #ffe1dd; }
+
+        .empty-state {
+            padding: 28px 16px;
+            text-align: center;
+            color: #718995;
+            background: #fafafa;
+            border: 1px dashed #ddd;
+            border-radius: 9px;
+        }
+        .empty-state p { margin-top: 0; }
+        .muted { color: #888; }
+
+        @media (max-width: 800px) {
+            .layout { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 520px) {
+            header, .panel { padding: 17px; }
+            h1 { font-size: 24px; }
+            .account-list { grid-template-columns: 1fr; }
+        }
+    
+</style>{% endblock %}
+{% block content %}
+<section class="overview-grid">
+        <div class="summary-card">
+            <span class="summary-label">Total Accounts</span>
+            <div class="summary-value">{{ account_count }}</div>
+        </div>
+
+        {% if balances_by_currency %}
+            {% for currency, balance in balances_by_currency.items() %}
+                <div class="summary-card">
+                    <span class="summary-label">Total Balance · {{ currency }}</span>
+                    <div class="summary-value">{{ "%.2f"|format(balance) }} {{ currency }}</div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="summary-card">
+                <span class="summary-label">Total Current Balance</span>
+                <div class="summary-value">—</div>
+            </div>
+        {% endif %}
+    </section>
+
+    <main class="layout">
+        <section class="panel">
+            <h2>Create a New Account</h2>
+            <form method="POST" action="/accounts">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label for="name">Account Name</label>
+                    <input type="text" id="name" name="name"
+                           placeholder="e.g. BOC Savings" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="account_type">Account Type</label>
+                    <select id="account_type" name="account_type" required>
+                        <option value="cash">Cash</option>
+                        <option value="bank">Bank Account</option>
+                        <option value="e-wallet">E-wallet</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="opening_balance">Opening Balance</label>
+                    <input type="number" id="opening_balance" name="opening_balance"
+                           min="0" step="0.01" value="0" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="currency">Currency</label>
+                    <select id="currency" name="currency" required>
+                        <option value="CNY">CNY (Chinese Yuan)</option>
+                        <option value="IDR">IDR (Indonesian Rupiah)</option>
+                        <option value="USD">USD (US Dollar)</option>
+                    </select>
+                </div>
+
+                <button class="submit-button" type="submit">Create Account</button>
+            </form>
+        </section>
+
+        <section class="panel">
+            <div class="accounts-heading">
+                <h2>Your Accounts</h2>
+                <span class="count-label">{{ accounts|length }} accounts</span>
+            </div>
+
+            {% if accounts %}
+                <div class="account-list">
+                    {% for account in accounts %}
+                        <article class="account-card">
+                            <div class="account-top">
+                                <h3>{{ account.name }}</h3>
+                                <span class="account-type">{{ account.account_type }}</span>
+                            </div>
+
+                            <span class="balance-label">Current Balance</span>
+                            <div class="balance-value">
+                                {{ "%.2f"|format(account_balances[account.id]) }} {{ account.currency }}
+                            </div>
+
+                            <div class="account-details">
+                                Opening Balance:
+                                <strong>{{ "%.2f"|format(account.opening_balance) }} {{ account.currency }}</strong>
+                            </div>
+
+                            <form method="POST"
+                                  action="{{ url_for('delete_account', account_id=account.id) }}"
+                                  onsubmit="return confirm('Are you sure you want to delete this account?');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="delete-button" type="submit">Delete Account</button>
+                            </form>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <p>You haven't created any accounts yet.</p>
+                    <span class="muted">Create your first account to start recording transactions.</span>
+                </div>
+            {% endif %}
+        </section>
+    </main>
+{% endblock %}
+{% block page_scripts %}{% endblock %}

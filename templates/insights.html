@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Smart Insights | Moneta{% endblock %}
+{% block page_title %}Smart Insights{% endblock %}
+{% block page_subtitle %}{% if true %}<p>Observations generated from your recorded financial activity.</p>{% endif %}{% endblock %}
+{% block page_head %}{% endblock %}
+{% block page_styles %}<style>
+        header, .insight, .empty { background: white; border: 1px solid #DCE1E3; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+        a { color: #394D5A; }
+        .insight.warning { border-left: 5px solid #d99a27; }
+        .insight.danger { border-left: 5px solid #c94b4b; }
+        .insight.info { border-left: 5px solid #5686c5; }
+        .detail { color: #718995; font-size: .95rem; }
+    
+</style>{% endblock %}
+{% block content %}
+<section class="empty">
+        <strong>Comparison period:</strong> Last 30 days ({{ recent_start }}) compared with the preceding 30 days ({{ previous_start }} to {{ previous_end }}), where applicable.
+        <p>Insights are based only on transactions, budgets, and savings goals you have recorded in Moneta.</p>
+    </section>
+
+    {% if insights %}
+        {% for insight in insights %}
+            <article class="insight {{ insight.type }}">
+                <h2>{{ insight.title }}</h2>
+                <p>{{ insight.message }}</p>
+                <p class="detail">{{ insight.detail }}</p>
+            </article>
+        {% endfor %}
+    {% else %}
+        <section class="empty">
+            <h2>No insights yet</h2>
+            <p>As you record more transactions, create budgets, and track savings goals, Moneta will look for patterns and noteworthy changes.</p>
+            <p>Some comparisons require spending records in both 30-day periods.</p>
+        </section>
+    {% endif %}
+    <p><a href="{{ url_for('dashboard') }}">Back to Dashboard</a></p>
+{% endblock %}
+{% block page_scripts %}{% endblock %}

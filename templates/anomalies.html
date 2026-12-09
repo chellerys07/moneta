@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Anomaly Detection | Moneta{% endblock %}
+{% block page_title %}Anomaly Detection{% endblock %}
+{% block page_subtitle %}{% if true %}<p>Identify unusually high expenses compared with your previous spending in the same category.</p>{% endif %}{% endblock %}
+{% block page_head %}{% endblock %}
+{% block page_styles %}<style>
+        header, .panel, .summary-card {
+            background: white;
+            border: 1px solid #DCE1E3;
+            border-radius: 12px;
+            padding: 20px;
+        }
+        header { margin-bottom: 20px; }
+        a { color: #394D5A; }
+        .filter { margin: 18px 0; }
+        select, button { padding: 8px 10px; }
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 14px;
+            margin: 18px 0;
+        }
+        .summary-card p { margin-bottom: 4px; color: #718995; }
+        .summary-card strong { font-size: 1.35rem; }
+        .panel { margin-bottom: 18px; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 11px 8px; border-bottom: 1px solid #eee; text-align: left; }
+        th.numeric, td.numeric { text-align: right; }
+        .flag { color: #a33b2f; font-weight: bold; }
+        .muted { color: #718995; }
+        .empty { padding: 18px; color: #426b50; background: #f0f7f1; border-radius: 8px; }
+    
+</style>{% endblock %}
+{% block content %}
+<form class="filter" method="GET" action="{{ url_for('anomalies_page') }}">
+        <label for="currency">Currency:</label>
+        <select id="currency" name="currency" onchange="this.form.submit()">
+            {% for currency in currencies %}
+                <option value="{{ currency }}" {% if currency == selected_currency %}selected{% endif %}>
+                    {{ currency }}
+                </option>
+            {% endfor %}
+        </select>
+        <noscript><button type="submit">Apply</button></noscript>
+    </form>
+
+    <p class="muted">
+        Detection period: {{ display_start }} to {{ today }}.
+        Only expenses with at least five earlier transactions in the same category are evaluated.
+    </p>
+
+    <section class="summary-grid">
+        <div class="summary-card">
+            <p>Unusual Expenses Found</p>
+            <strong>{{ anomaly_details|length }}</strong>
+        </div>
+        <div class="summary-card">
+            <p>Detection Method</p>
+            <strong>Z-score</strong>
+        </div>
+        <div class="summary-card">
+            <p>Selected Currency</p>
+            <strong>{{ selected_currency }}</strong>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Detected Transactions</h2>
+        {% if anomaly_details %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Category</th>
+                        <th>Description</th>
+                        <th class="numeric">Amount</th>
+                        <th class="numeric">Historical Average</th>
+                        <th class="numeric">Z-score</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in anomaly_details %}
+                        <tr>
+                            <td>{{ item.transaction.transaction_date }}</td>
+                            <td>{{ item.category_name }}</td>
+                            <td>{{ item.transaction.description or "—" }}</td>
+                            <td class="numeric flag">
+                                {{ "%.2f"|format(item.transaction.amount) }} {{ item.currency }}
+                            </td>
+                            <td class="numeric">
+                                {{ "%.2f"|format(item.average) }} {{ item.currency }}
+                            </td>
+                            <td class="numeric">
+                                {% if item.z_score is not none %}
+                                    {{ "%.2f"|format(item.z_score) }}
+                                {% else %}
+                                    Above 2× baseline
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="empty">
+                No unusual expenses detected in this period.
+                This can also mean there is not yet enough historical data for comparison.
+            </p>
+        {% endif %}
+    </section>
+
+    <section class="panel">
+        <h2>How detection works</h2>
+        <p><strong>Z-score:</strong> (current expense − historical average) ÷ historical standard deviation.</p>
+        <p>An expense is flagged when its Z-score is greater than 2. At least five earlier expenses in the same category are required.</p>
+        <p>If historical spending has zero variation, an expense is flagged only when it is more than twice the historical average.</p>
+        <p class="muted">These are statistical alerts, not proof of fraud or an incorrect transaction.</p>
+    </section>
+{% endblock %}
+{% block page_scripts %}{% endblock %}

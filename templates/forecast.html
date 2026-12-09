@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Expense Forecast | Moneta{% endblock %}
+{% block page_title %}Expense Forecast{% endblock %}
+{% block page_subtitle %}{% if true %}<p>Estimate next month's expenses from your recent spending history.</p>{% endif %}{% endblock %}
+{% block page_head %}<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>{% endblock %}
+{% block page_styles %}<style>
+        header, .panel, .forecast-card {
+            background: white;
+            border: 1px solid #DCE1E3;
+            border-radius: 12px;
+            padding: 20px;
+        }
+        header, .panel { margin-bottom: 18px; }
+        a { color: #394D5A; }
+        .filter { margin: 18px 0; }
+        select, button { padding: 8px 10px; }
+        .forecast-card { margin: 18px 0; }
+        .forecast-value { font-size: 2rem; font-weight: bold; margin: 8px 0; }
+        .chart-wrap { position: relative; height: 330px; }
+        .note { color: #718995; line-height: 1.5; }
+        code { background: #f0eff5; padding: 2px 5px; border-radius: 4px; }
+    
+</style>{% endblock %}
+{% block content %}
+<form class="filter" method="GET" action="{{ url_for('forecast_page') }}">
+        <label for="currency">Currency:</label>
+        <select id="currency" name="currency" onchange="this.form.submit()">
+            {% for currency in currencies %}
+                <option value="{{ currency }}"
+                    {% if currency == selected_currency %}selected{% endif %}>
+                    {{ currency }}
+                </option>
+            {% endfor %}
+        </select>
+        <noscript><button type="submit">Apply</button></noscript>
+    </form>
+
+    <section class="forecast-card">
+        <p>Forecasted expenses for {{ forecast_month_label }}</p>
+        <div class="forecast-value">
+            {{ "%.2f"|format(forecast_amount) }} {{ selected_currency }}
+        </div>
+        <p class="note">
+            This is an estimate based on the three most recently completed calendar months,
+            not a guaranteed future expense amount.
+        </p>
+    </section>
+
+    <section class="panel">
+        <h2>Historical Monthly Expenses</h2>
+        <div class="chart-wrap">
+            <canvas id="forecastChart"></canvas>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>How the Forecast Is Calculated</h2>
+        <p>Moneta uses a Weighted Moving Average (WMA):</p>
+        <p><code>Forecast = (Oldest month × 0.2) + (Middle month × 0.3) + (Latest month × 0.5)</code></p>
+        <p>The most recent month receives the greatest weight because it is more representative of current spending behaviour.</p>
+
+        <h3>Data used</h3>
+        <table width="100%" cellpadding="9" cellspacing="0">
+            <thead>
+                <tr>
+                    <th align="left">Month</th>
+                    <th align="right">Actual Expenses</th>
+                    <th align="right">Weight</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in monthly_expenses %}
+                    {% if loop.index == 1 %}
+                        {% set weight = 20 %}
+                    {% elif loop.index == 2 %}
+                        {% set weight = 30 %}
+                    {% else %}
+                        {% set weight = 50 %}
+                    {% endif %}
+                    <tr>
+                        <td>{{ item.label }}</td>
+                        <td align="right">{{ "%.2f"|format(item.amount) }} {{ selected_currency }}</td>
+                        <td align="right">{{ weight }}%</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    <script id="forecast-labels" type="application/json">{{ monthly_expenses | map(attribute='label') | list | tojson }}</script>
+    <script id="forecast-values" type="application/json">{{ monthly_expenses | map(attribute='amount') | list | tojson }}</script>
+    <script id="forecast-result" type="application/json">{{ forecast_amount | tojson }}</script>
+    <script id="forecast-month" type="application/json">{{ forecast_month_label | tojson }}</script>
+    <script id="forecast-currency" type="application/json">{{ selected_currency | tojson }}</script>
+
+    <script>
+        const labels = JSON.parse(document.getElementById("forecast-labels").textContent);
+        const values = JSON.parse(document.getElementById("forecast-values").textContent);
+        const forecast = JSON.parse(document.getElementById("forecast-result").textContent);
+        const forecastMonth = JSON.parse(document.getElementById("forecast-month").textContent);
+        const currency = JSON.parse(document.getElementById("forecast-currency").textContent);
+
+        new Chart(document.getElementById("forecastChart"), {
+            type: "bar",
+            data: {
+                labels: [...labels, forecastMonth],
+                datasets: [{
+                    label: "Expenses (" + currency + ")",
+                    data: [...values, forecast],
+                    backgroundColor: [
+                        "rgba(90, 110, 170, 0.65)",
+                        "rgba(90, 110, 170, 0.65)",
+                        "rgba(90, 110, 170, 0.65)",
+                        "rgba(190, 145, 75, 0.75)"
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+    </script>
+{% endblock %}
+{% block page_scripts %}{% endblock %}

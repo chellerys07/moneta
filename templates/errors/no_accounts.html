@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}No Accounts Yet | Moneta{% endblock %}
+{% block page_title %}Welcome to Moneta{% endblock %}
+{% block page_subtitle %}<p>Your financial overview starts with your first account.</p>{% endblock %}
+{% block page_styles %}<style>
+        * { box-sizing: border-box; }
+        body {
+            min-height: 100vh; margin: 0; padding: 24px;
+            display: flex; align-items: center; justify-content: center;
+            font-family: Arial, sans-serif; color: #242424; background: #f7f7f8;
+        }
+        .empty-card {
+            width: 100%; max-width: 520px; padding: 38px 32px; text-align: center;
+            background: #fff; border: 1px solid #e5e5e5; border-radius: 16px;
+        }
+        .icon {
+            width: 58px; height: 58px; margin: 0 auto 20px; display: grid;
+            place-items: center; border-radius: 16px; background: #f0edfa;
+            color: #5946a8; font-size: 27px; font-weight: 700;
+        }
+        h1 { margin: 0 0 10px; font-size: 25px; }
+        p { color: #777; font-size: 14px; line-height: 1.6; }
+        .actions { display: flex; flex-direction: column; align-items: center; gap: 15px; margin-top: 25px; }
+        .primary {
+            display: inline-block; padding: 12px 20px; border-radius: 8px;
+            background: #5946a8; color: #fff; font-size: 14px; font-weight: 700; text-decoration: none;
+        }
+        .primary:hover { background: #49378f; }
+        .secondary { color: #5946a8; font-size: 13px; font-weight: 700; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        @media (max-width: 480px) { .empty-card { padding: 30px 20px; } h1 { font-size: 22px; } }
+    </style>{% endblock %}
+{% block content %}<main class="empty-card">
+        <div class="icon" aria-hidden="true">+</div>
+        <h1>No Financial Accounts Yet</h1>
+        <p>You haven't created any financial accounts yet.</p>
+        <p>Please create an account before recording income or expenses.</p>
+        <div class="actions">
+            <a class="primary" href="{{ url_for('accounts_page') }}">Create an Account</a>
+            <a class="secondary" href="{{ url_for('login') }}">Back to Log In</a>
+            <a class="secondary" href="{{ url_for('register') }}">Sign Up</a>
+        </div>
+    </main>{% endblock %}

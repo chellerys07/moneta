@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+.venv_old/
+venv/
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Local databases
+*.db
+instance/
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/

@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}Overview | Moneta{% endblock %}
+{% block page_title %}Welcome back, {{ user.full_name.split()[0] }}{% endblock %}
+{% block page_subtitle %}<p>Your financial picture, all in one place.</p>{% endblock %}
+{% block page_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+{% block page_styles %}
+<style>
+.dashboard { display:flex; flex-direction:column; gap:30px; }
+.section-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 15px; }
+.section-heading h2 { margin:0; font-size:1.12rem; }
+.section-heading a,.text-link { font-size:.84rem; font-weight:600; }
+.currency-label { margin:0 0 12px; color:var(--slate); font-size:.78rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+.summary-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; }
+.summary-card,.account-card,.panel,.mini-card { min-width:0; background:#fff; border:1px solid var(--silver); border-radius:12px; padding:20px; }
+.summary-label { margin:0 0 9px; color:var(--slate); font-size:.82rem; font-weight:500; }
+.summary-value { display:block; font-size:clamp(1.25rem,2vw,1.65rem); line-height:1.3; overflow-wrap:anywhere; letter-spacing:-.04em; }
+.summary-currency { display:block; margin-top:5px; color:var(--slate); font-size:.78rem; }
+.value-income { color:#47866D; } .value-expense { color:#B56F65; }
+.accounts-grid,.preview-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.account-top { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.account-name { margin:0; font-weight:700; font-size:.95rem; }
+.account-type,.muted { color:var(--slate); font-size:.8rem; }
+.account-balance { margin:17px 0 0; font-size:1.35rem; font-weight:700; overflow-wrap:anywhere; }
+.pill { display:inline-flex; align-items:center; padding:4px 8px; border-radius:6px; background:var(--cloud); color:var(--slate); font-size:.7rem; font-weight:600; white-space:nowrap; }
+.panel { padding:21px; }
+.progress-track { width:100%; height:7px; overflow:hidden; background:var(--cloud); border-radius:20px; margin:12px 0 8px; }
+.progress-fill { height:100%; background:var(--slate); border-radius:20px; }
+.progress-fill.warning { background:#C58C55; } .progress-fill.danger { background:#B56F65; }
+.progress-meta { display:flex; justify-content:space-between; gap:10px; color:var(--slate); font-size:.76rem; }
+.preview-grid .mini-card h3 { margin:0 0 5px; font-size:.94rem; }
+.mini-amount { margin:12px 0 0; font-family:'Plus Jakarta Sans',sans-serif; font-size:1.2rem; font-weight:700; overflow-wrap:anywhere; }
+.mini-meta { color:var(--slate); font-size:.78rem; }
+.two-column { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr); gap:14px; }
+.chart-panel { min-height:300px; }
+.chart-wrap { position:relative; height:245px; }
+.category-list { display:flex; flex-direction:column; gap:13px; }
+.category-row { display:flex; justify-content:space-between; gap:12px; font-size:.85rem; }
+.category-row span:last-child { font-weight:600; white-space:nowrap; }
+.table-wrap { width:100%; overflow-x:auto; }
+table { width:100%; border-collapse:collapse; }
+th,td { padding:12px 10px; border-bottom:1px solid var(--silver); text-align:left; font-size:.82rem; white-space:nowrap; }
+th { color:var(--slate); font-size:.73rem; font-weight:600; }
+th:last-child,td:last-child { text-align:right; }
+.amount-income { color:#47866D; font-weight:700; } .amount-expense { color:#B56F65; font-weight:700; }
+.insight-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.insight-item { padding:15px; border:1px solid var(--silver); border-left:3px solid var(--dusty-blue); border-radius:9px; background:#fff; }
+.insight-item.warning { border-left-color:#C58C55; } .insight-item.danger { border-left-color:#B56F65; }
+.insight-item h3 { margin:0 0 5px; font-size:.88rem; } .insight-item p { margin:0; color:var(--slate); font-size:.8rem; }
+.empty-state { padding:20px; color:var(--slate); border:1px dashed var(--silver); border-radius:9px; background:#fff; font-size:.85rem; }
+.quick-actions { display:flex; flex-wrap:wrap; gap:9px; }
+.quick-actions a { display:inline-flex; padding:9px 13px; border:1px solid var(--silver); border-radius:8px; background:#fff; color:var(--deep-navy); font-size:.8rem; font-weight:600; }
+@media(max-width:1050px) { .summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .accounts-grid,.preview-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:700px) { .dashboard { gap:24px; } .two-column { grid-template-columns:1fr; } .insight-list { grid-template-columns:1fr; } .panel,.summary-card,.account-card,.mini-card { padding:16px; } }
+@media(max-width:430px) { .summary-grid,.accounts-grid,.preview-grid { grid-template-columns:1fr; } .summary-value { font-size:1.35rem; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="dashboard">
+  <section>
+    <div class="section-heading"><h2>Financial overview</h2><a href="{{ url_for('analytics_page') }}">View analytics →</a></div>
+    {% if financial_summary %}
+      {% for currency, summary in financial_summary.items() %}
+      <div class="currency-section">
+        <p class="currency-label">{{ currency }} · Total across your accounts</p>
+        <div class="summary-grid">
+          <article class="summary-card"><p class="summary-label">Current balance</p><strong class="summary-value">{{ "{:,.2f}".format(summary.balance) }}</strong><small class="summary-currency">{{ currency }}</small></article>
+          <article class="summary-card"><p class="summary-label">Total income</p><strong class="summary-value value-income">{{ "{:,.2f}".format(summary.income) }}</strong><small class="summary-currency">{{ currency }}</small></article>
+          <article class="summary-card"><p class="summary-label">Total expenses</p><strong class="summary-value value-expense">{{ "{:,.2f}".format(summary.expenses) }}</strong><small class="summary-currency">{{ currency }}</small></article>
+          <article class="summary-card"><p class="summary-label">Net cash flow</p><strong class="summary-value">{{ "{:,.2f}".format(summary.net_cash_flow) }}</strong><small class="summary-currency">{{ currency }}</small></article>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}<div class="empty-state">Create your first account to start tracking your finances.</div>{% endif %}
+  </section>
+
+  <section>
+    <div class="section-heading"><h2>Account breakdown</h2><a href="{{ url_for('accounts_page') }}">Manage accounts →</a></div>
+    {% if accounts %}<div class="accounts-grid">
+      {% for account in accounts %}
+      <article class="account-card">
+        <div class="account-top"><h3 class="account-name">{{ account.name }}</h3><span class="pill">{{ account.account_type|replace('-', ' ')|title }}</span></div>
+        <p class="account-balance">{{ "{:,.2f}".format(account_balances[account.id]) }} <span class="muted">{{ account.currency }}</span></p>
+      </article>
+      {% endfor %}
+    </div>{% else %}<div class="empty-state">No accounts yet. <a href="{{ url_for('accounts_page') }}">Add an account →</a></div>{% endif %}
+  </section>
+
+  <section>
+    <div class="section-heading"><h2>Budget overview</h2><a href="{{ url_for('budgets_page') }}">Manage budgets →</a></div>
+    {% if budget_preview %}<div class="preview-grid">
+      {% for item in budget_preview %}
+      <article class="mini-card">
+        <h3>{{ item.name }}</h3><div class="mini-meta">{{ item.currency }} · Budget {{ "{:,.2f}".format(item.limit) }}</div>
+        <p class="mini-amount">{{ "{:,.2f}".format(item.spent) }} <span class="muted">spent</span></p>
+        <div class="progress-track"><div class="progress-fill {% if item.percentage >= 100 %}danger{% elif item.percentage >= 80 %}warning{% endif %}" data-width="{{ item.bar_width }}"></div></div>
+        <div class="progress-meta"><span>{{ "%.0f"|format(item.percentage) }}% used</span><span>{{ "{:,.2f}".format(item.remaining) }} left</span></div>
+      </article>
+      {% endfor %}
+    </div>{% else %}<div class="empty-state">No active budgets. <a href="{{ url_for('budgets_page') }}">Create a budget →</a></div>{% endif %}
+  </section>
+
+  <section>
+    <div class="section-heading"><h2>Savings goals</h2><a href="{{ url_for('savings_goals_page') }}">View goals →</a></div>
+    {% if goal_preview %}<div class="preview-grid">
+      {% for goal in goal_preview %}
+      <article class="mini-card">
+        <h3>{{ goal.name }}</h3><div class="mini-meta">{{ goal.currency }}{% if goal.deadline %} · Due {{ goal.deadline.strftime("%d %b %Y") }}{% else %} · No deadline{% endif %}</div>
+        <p class="mini-amount">{{ "{:,.2f}".format(goal.saved) }} <span class="muted">/ {{ "{:,.2f}".format(goal.target) }}</span></p>
+        <div class="progress-track"><div class="progress-fill" data-width="{{ goal.percentage }}"></div></div>
+        <div class="progress-meta"><span>{{ "%.0f"|format(goal.percentage) }}% saved</span><span>{{ "{:,.2f}".format(goal.remaining) }} to go</span></div>
+      </article>
+      {% endfor %}
+    </div>{% else %}<div class="empty-state">No savings goals yet. <a href="{{ url_for('savings_goals_page') }}">Set a goal →</a></div>{% endif %}
+  </section>
+
+  <section>
+    <div class="section-heading"><h2>Spending analytics</h2><a href="{{ url_for('analytics_page') }}">Full analytics →</a></div>
+    {% if monthly_data %}
+    <div class="two-column">
+      <article class="panel chart-panel"><p class="currency-label">Monthly income vs expenses · {{ chart_currency }}</p><div class="chart-wrap"><canvas id="monthlyChart" data-monthly="{{ monthly_data|tojson|forceescape }}"></canvas></div></article>
+      <article class="panel"><p class="currency-label">Top spending categories · {{ chart_currency }}</p>
+        {% if top_categories %}<div class="category-list">{% for category in top_categories %}<div class="category-row"><span>{{ category.name }}</span><span>{{ "{:,.2f}".format(category.amount) }}</span></div>{% endfor %}</div>{% else %}<p class="muted">No expense categories to show yet.</p>{% endif %}
+      </article>
+    </div>
+    {% else %}<div class="empty-state">Add transactions to see your spending trends.</div>{% endif %}
+  </section>
+
+  <section>
+    <div class="section-heading"><h2>Anomaly detection</h2><a href="{{ url_for('anomalies_page') }}">Review detection →</a></div>
+    {% if anomaly_preview %}<div class="preview-grid">{% for item in anomaly_preview %}
+      <article class="mini-card"><span class="pill">Unusual expense</span><h3 style="margin-top:12px">{{ item.category }}</h3><p class="mini-amount">{{ "{:,.2f}".format(item.amount) }} <span class="muted">{{ item.currency }}</span></p><p class="mini-meta">{{ item.description }} · {{ item.date.strftime("%d %b %Y") }}</p></article>
+    {% endfor %}</div>{% else %}<div class="empty-state">No recent unusual expenses detected from the available transaction history.</div>{% endif %}
+  </section>
+
+  <section>
+    <div class="section-heading"><h2>Recent transactions</h2><a href="{{ url_for('transactions_page') }}">View all →</a></div>
+    <article class="panel">
+      {% if recent_transactions %}<div class="table-wrap"><table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Account</th><th>Amount</th></tr></thead><tbody>
+      {% for transaction in recent_transactions %}<tr>
+        <td>{{ transaction.transaction_date.strftime("%d %b %Y") }}</td>
+        <td>{{ transaction.category.name if transaction.category else "Uncategorized" }}</td>
+        <td>{{ transaction.description or "—" }}</td>
+        <td>{{ accounts_by_id[transaction.account_id].name if transaction.account_id in accounts_by_id else "—" }}</td>
+        <td class="{% if transaction.type == 'income' %}amount-income{% else %}amount-expense{% endif %}">{% if transaction.type == "income" %}+{% else %}−{% endif %}{{ "{:,.2f}".format(transaction.amount) }} {{ accounts_by_id[transaction.account_id].currency if transaction.account_id in accounts_by_id else "" }}</td>
+      </tr>{% endfor %}
+      </tbody></table></div>{% else %}<div class="empty-state">No transactions recorded yet.</div>{% endif %}
+      <div class="quick-actions" style="margin-top:16px"><a href="{{ url_for('transactions_page') }}">+ Add transaction</a><a href="{{ url_for('accounts_page') }}">+ Add account</a></div>
+    </article>
+  </section>
+
+  <section>
+    <div class="section-heading"><h2>Smart insights</h2><a href="{{ url_for('insights_page') }}">All insights →</a></div>
+    <div class="insight-list">{% for insight in dashboard_insights %}
+      <article class="insight-item {{ insight.type }}"><h3>{{ insight.title }}</h3><p>{{ insight.message }}</p></article>
+    {% endfor %}</div>
+  </section>
+
+  <section>
+    <div class="section-heading"><h2>Expense forecast</h2><a href="{{ url_for('forecast_page') }}">View forecast →</a></div>
+    <article class="panel">
+      {% if forecast_amount is not none %}
+        <p class="summary-label">Estimated expenses for {{ forecast_label }} · {{ chart_currency }}</p>
+        <strong class="summary-value">{{ "{:,.2f}".format(forecast_amount) }}</strong>
+        <p class="muted">Estimate based on a weighted average of your three most recent completed months.</p>
+      {% else %}<p class="muted">Not enough completed monthly expense data to generate a forecast yet.</p>{% endif %}
+    </article>
+  </section>
+</div>
+{% endblock %}
+{% block page_scripts %}
+{% if monthly_data %}
+<script>
+document.querySelectorAll('.progress-fill[data-width]').forEach((bar) => {
+  const width = Number(bar.dataset.width);
+  bar.style.width = `${Math.max(0, Math.min(width, 100))}%`;
+});
+const chartCanvas = document.getElementById('monthlyChart');
+const monthlyData = chartCanvas ? JSON.parse(chartCanvas.dataset.monthly) : [];
+if (chartCanvas) {
+  new Chart(chartCanvas, {
+    type: 'bar',
+    data: {
+      labels: monthlyData.map(item => item.label),
+      datasets: [
+        { label: 'Income', data: monthlyData.map(item => item.income), backgroundColor: '#A9BBC5', borderRadius: 5 },
+        { label: 'Expenses', data: monthlyData.map(item => item.expenses), backgroundColor: '#718995', borderRadius: 5 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 7, font: { family: 'Inter' } } } },
+      scales: { x: { grid: { display: false } }, y: { beginAtZero: true, ticks: { callback: value => Number(value).toLocaleString() } } }
+    }
+  });
+}
+</script>
+{% endif %}
+{% endblock %}

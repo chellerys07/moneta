@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Moneta{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  {% block page_head %}{% endblock %}
+  {% block page_styles %}{% endblock %}
+  <style>
+    :root {
+      --cloud:#F1F3F4; --silver:#DCE1E3; --dusty-blue:#A9BBC5;
+      --slate:#718995; --deep-navy:#394D5A; --ink:#29343B;
+      --white:#FFFFFF; --income:#47866D; --expense:#B56F65;
+      --sidebar-width:248px;
+    }
+    * { box-sizing:border-box; }
+    html { min-height:100%; }
+    body { margin:0; min-height:100vh; background:var(--cloud); color:var(--ink); font-family:'Inter',Arial,sans-serif; font-size:14px; line-height:1.55; }
+    a { color:var(--deep-navy); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    button, input, select, textarea { font:inherit; }
+    h1,h2,h3,h4,.brand,.summary-value,.account-balance { font-family:'Plus Jakarta Sans',sans-serif; color:var(--ink); }
+    h1 { font-size:clamp(1.55rem,2.4vw,2rem); line-height:1.25; font-weight:700; letter-spacing:-.035em; margin:0; }
+    h2 { font-weight:600; letter-spacing:-.02em; }
+    .app-shell { min-height:100vh; }
+    .sidebar { position:fixed; inset:0 auto 0 0; z-index:30; width:var(--sidebar-width); padding:25px 16px 18px; background:#fff; border-right:1px solid var(--silver); display:flex; flex-direction:column; }
+    .brand { display:block; padding:0 14px 28px; color:var(--deep-navy); font-size:27px; font-weight:700; letter-spacing:-1.6px; }
+    .sidebar-label { padding:0 14px 10px; color:var(--slate); font-size:10px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+    .sidebar-nav { display:flex; flex-direction:column; gap:4px; }
+    .sidebar-link { min-height:43px; display:flex; align-items:center; gap:12px; padding:10px 13px; border-radius:9px; color:var(--slate); font-size:13px; font-weight:500; transition:background .15s,color .15s; }
+    .sidebar-link:hover { background:var(--cloud); color:var(--deep-navy); text-decoration:none; }
+    .sidebar-link.active { background:var(--deep-navy); color:#fff; font-weight:600; }
+    .sidebar-icon { width:18px; height:18px; display:inline-flex; align-items:center; justify-content:center; flex:0 0 18px; }
+    .sidebar-icon svg { width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+    .sidebar-bottom { margin-top:auto; padding-top:16px; border-top:1px solid var(--silver); }
+    .sidebar-user { padding:10px 13px 14px; color:var(--slate); font-size:12px; overflow-wrap:anywhere; }
+    .sidebar-logout { width:100%; display:flex; align-items:center; gap:12px; padding:10px 13px; border:0; background:transparent; color:var(--slate); text-align:left; font:inherit; font-size:13px; font-weight:500; cursor:pointer; }
+    .sidebar-logout:hover { background:var(--cloud); color:var(--deep-navy); }
+    .sidebar-logout-form { margin:0; }
+    .main-content { min-height:100vh; margin-left:var(--sidebar-width); padding:36px clamp(22px,4vw,54px) 48px; }
+    .page-content { width:100%; max-width:1280px; margin:0 auto; }
+    .page-header { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; margin:0 0 27px; }
+    .page-header p { color:var(--slate); margin:7px 0 0; font-size:13px; }
+    /* Consistent surfaces and controls */
+    header:not(.page-header) { background:#fff; border:1px solid var(--silver); border-radius:12px; padding:20px; }
+    .panel,.summary-card,.account-card,.insight,.goal-card,.budget-card,.card { background:#fff; border:1px solid var(--silver); border-radius:12px; box-shadow:none; }
+    .panel { padding:20px; margin-bottom:18px; }
+    .empty { color:var(--slate); background:#F8FAFA; border:1px dashed var(--silver); border-radius:9px; padding:16px; }
+    label { color:var(--ink); font-weight:500; }
+    input,select,textarea { color:var(--ink); background:#fff; border:1px solid var(--silver); border-radius:8px; padding:10px 12px; }
+    input:focus,select:focus,textarea:focus { outline:2px solid #A9BBC5; outline-offset:1px; border-color:var(--slate); }
+    button,.button,.quick-links a, input[type=submit] { background:var(--deep-navy); color:#fff; border:1px solid var(--deep-navy); border-radius:8px; padding:9px 14px; font-weight:600; cursor:pointer; }
+    button:hover,.button:hover,.quick-links a:hover,input[type=submit]:hover { background:#2F414C; text-decoration:none; }
+    .quick-links a { display:inline-block; }
+    table { border-collapse:collapse; }
+    th { color:var(--slate); font-weight:600; }
+    td,th { border-color:var(--silver); }
+    .income { color:var(--income)!important; }
+    .expense { color:var(--expense)!important; }
+    .logout { color:var(--slate); }
+    .mobile-brand { display:none; }
+    @media(max-width:900px) {
+      :root { --sidebar-width:218px; }
+      .main-content { padding:28px 22px 40px; }
+    }
+    
+.mobile-more {
+  display: none;
+}
+
+@media(max-width:700px) {
+  .sidebar {
+    inset: auto 0 0 0;
+    width: 100%;
+    height: calc(72px + env(safe-area-inset-bottom));
+    padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
+    border-right: 0;
+    border-top: 1px solid var(--silver);
+    flex-direction: row;
+    align-items: center;
+    overflow: visible;
+  }
+
+  .brand,
+  .sidebar-label,
+  .sidebar-bottom {
+    display: none;
+  }
+
+  .sidebar-nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
+    gap: 2px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .sidebar-link {
+    min-width: 0;
+    min-height: 54px;
+    padding: 5px 2px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 3px;
+    border-radius: 8px;
+    font-size: 10px;
+    line-height: 1.2;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .sidebar-link > span:last-child {
+    display: block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .sidebar-icon,
+  .sidebar-icon svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .mobile-secondary {
+    display: none;
+  }
+
+  .mobile-more {
+    display: block;
+    position: relative;
+    min-width: 0;
+  }
+
+  .mobile-more summary {
+    min-height: 54px;
+    padding: 5px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    border-radius: 8px;
+    color: var(--slate);
+    font-size: 10px;
+    line-height: 1.2;
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .mobile-more summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .mobile-more summary.active {
+    background: var(--deep-navy);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .mobile-more-menu {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 12px);
+    width: 225px;
+    padding: 8px;
+    background: #fff;
+    border: 1px solid var(--silver);
+    border-radius: 12px;
+    box-shadow: 0 5px 24px rgba(41,52,59,.12);
+    z-index: 50;
+  }
+
+  .mobile-more-menu .sidebar-link {
+    min-height: 44px;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 10px 12px;
+    font-size: 12px;
+    text-align: left;
+  }
+
+  .mobile-more-menu .sidebar-logout {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    background: transparent;
+    color: var(--slate);
+    border: 0;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    text-align: left;
+  }
+
+  .mobile-more-menu .sidebar-logout:hover {
+    background: var(--cloud);
+    color: var(--deep-navy);
+  }
+
+  .mobile-more-menu .sidebar-logout-form {
+    margin: 0;
+  }
+
+  .mobile-more-menu .sidebar-link > span:last-child {
+    overflow-wrap: normal;
+  }
+
+  .main-content {
+    margin-left: 0;
+    padding: 24px 15px calc(100px + env(safe-area-inset-bottom));
+  }
+
+  .page-header {
+    margin-bottom: 20px;
+  }
+
+  .panel {
+    padding: 15px;
+  }
+}
+
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="{{ url_for('dashboard') }}">moneta.</a>
+    <div class="sidebar-label">Workspace</div>
+    <nav class="sidebar-nav" aria-label="Main navigation">
+      {% set nav_items = [
+        ('dashboard','Overview','M4 10.5 12 4l8 6.5V20H4z'),
+        ('accounts_page','My Accounts','M3 7h18v13H3z M3 10h18 M7 16h4'),
+        ('transactions_page','Transactions','M7 7h13l-3-3 M20 7l-3 3 M17 17H4l3 3 M4 17l3-3'),
+        ('budgets_page','Budgets','M4 19V5 M4 19h16 M8 15v-4 M12 15V8 M16 15V5'),
+        ('savings_goals_page','Savings Goals','M12 3v18 M3 12h18 M5.5 5.5l13 13'),
+        ('analytics_page','Analytics','M4 19V5 M4 19h17 M8 15l3-4 3 2 5-7'),
+        ('forecast_page','Expense Forecast','M4 17l5-5 4 3 7-9 M15 6h5v5'),
+        ('anomalies_page','Anomaly Detection','M12 3 3.5 7v5c0 5 3.5 8 8.5 9 5-1 8.5-4 8.5-9V7z M12 8v5 M12 16h.01'),
+        ('insights_page','Smart Insights','M9 18h6 M10 22h4 M8 14c-1.3-1-2-2.5-2-4a6 6 0 0 1 12 0c0 1.5-.7 3-2 4l-1 2H9z')
+      ] %}
+
+      {% for endpoint,label,path in nav_items %}
+        {% set secondary = endpoint in ['savings_goals_page','analytics_page','forecast_page','anomalies_page','insights_page'] %}
+        <a class="sidebar-link {% if secondary %}mobile-secondary{% endif %} {% if request.endpoint == endpoint or (endpoint == 'transactions_page' and request.endpoint == 'edit_transaction') %}active{% endif %}"
+          href="{{ url_for(endpoint) }}">
+          <span class="sidebar-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="{{ path }}"/>
+            </svg>
+          </span>
+          <span>{{ label }}</span>
+        </a>
+      {% endfor %}
+
+      <details class="mobile-more">
+        <summary class="{% if request.endpoint in ['savings_goals_page','analytics_page','forecast_page','anomalies_page','insights_page'] %}active{% endif %}">
+          <span class="sidebar-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="5" cy="12" r="1"/>
+              <circle cx="12" cy="12" r="1"/>
+              <circle cx="19" cy="12" r="1"/>
+            </svg>
+          </span>
+          <span>More</span>
+        </summary>
+
+        <div class="mobile-more-menu">
+          {% for endpoint,label,path in nav_items %}
+            {% if endpoint in ['savings_goals_page','analytics_page','forecast_page','anomalies_page','insights_page'] %}
+              <a class="sidebar-link {% if request.endpoint == endpoint %}active{% endif %}"
+                href="{{ url_for(endpoint) }}">
+                <span class="sidebar-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="{{ path }}"/>
+                  </svg>
+                </span>
+                <span>{{ label }}</span>
+              </a>
+            {% endif %}
+          {% endfor %}
+
+          {% if session.get('user_id') %}
+            <form method="POST"
+                  action="{{ url_for('logout') }}"
+                  class="sidebar-logout-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+              <button type="submit" class="sidebar-link sidebar-logout">
+                <span class="sidebar-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M10 17l5-5-5-5M15 12H3M21 3v18"/>
+                  </svg>
+                </span>
+                <span>Log out</span>
+              </button>
+            </form>
+          {% endif %}
+
+        </div>
+      </details>
+    </nav>
+
+    <div class="sidebar-bottom">
+      {% if session.get('user_id') %}
+        <div class="sidebar-user">Signed in to Moneta</div>
+        <form method="POST" action="{{ url_for('logout') }}" class="sidebar-logout-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="sidebar-link sidebar-logout"><span class="sidebar-icon"><svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M21 3v18"/></svg></span><span>Log out</span></button>
+        </form>
+      {% endif %}
+    </div>
+  </aside>
+  <main class="main-content">
+    <div class="page-content">
+      <header class="page-header">
+        <div><h1>{% block page_title %}Moneta{% endblock %}</h1>{% block page_subtitle %}{% endblock %}</div>
+        {% block page_actions %}{% endblock %}
+      </header>
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% block page_scripts %}{% endblock %}
+</body>
+</html>

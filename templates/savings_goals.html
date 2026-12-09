@@ -1,0 +1,377 @@
+{% extends "base.html" %}
+{% block title %}Savings Goals | Moneta{% endblock %}
+{% block page_title %}Savings Goals{% endblock %}
+{% block page_subtitle %}{% if true %}<p>Set financial goals, build your savings, and track your progress over time.</p>{% endif %}{% endblock %}
+{% block page_head %}{% endblock %}
+{% block page_styles %}<style>
+
+        * { box-sizing: border-box; }
+
+        a { color: #394D5A; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        header, .panel, .goal-card, .summary-card {
+            background: #fff;
+            border: 1px solid #DCE1E3;
+            border-radius: 12px;
+            padding: 22px;
+        }
+
+        header { margin-bottom: 20px; }
+        h1 { margin: 0 0 8px; font-size: 28px; }
+        h2 { margin: 0 0 18px; font-size: 20px; }
+        h3 { margin: 0; font-size: 18px; }
+        h4 { margin: 18px 0 12px; font-size: 14px; }
+        p { color: #718995; line-height: 1.5; }
+
+        .overview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .summary-card { padding: 17px 19px; }
+        .summary-label {
+            display: block;
+            margin-bottom: 8px;
+            color: #718995;
+            font-size: 12px;
+        }
+        .summary-value { font-size: 20px; font-weight: 700; }
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+            gap: 20px;
+            align-items: start;
+        }
+
+        .form-group { margin-bottom: 15px; }
+        label {
+            display: block;
+            margin-bottom: 7px;
+            color: #444;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        input {
+            width: 100%;
+            min-height: 42px;
+            padding: 10px 12px;
+            border: 1px solid #d9d9df;
+            border-radius: 8px;
+            background: #fff;
+            color: #242424;
+            font: inherit;
+            font-size: 14px;
+        }
+        input:focus {
+            outline: 2px solid #d9d1f4;
+            border-color: #394D5A;
+        }
+
+        button {
+            border: 0;
+            border-radius: 8px;
+            padding: 10px 14px;
+            background: #394D5A;
+            color: #fff;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        button:hover { background: #49378f; }
+        .submit-button { width: 100%; min-height: 43px; margin-top: 4px; }
+
+        .goals-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .goals-heading h2 { margin: 0; }
+        .count-label { color: #888; font-size: 12px; }
+
+        .goal-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 14px;
+        }
+        .goal-card { padding: 18px; min-width: 0; }
+
+        .goal-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .goal-status {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 20px;
+            background: #f0edfa;
+            color: #394D5A;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin: 15px 0 7px;
+            color: #718995;
+            font-size: 12px;
+        }
+        progress {
+            display: block;
+            width: 100%;
+            height: 11px;
+            overflow: hidden;
+            border: 0;
+            border-radius: 20px;
+            background: #eee;
+            appearance: none;
+        }
+        progress::-webkit-progress-bar { background: #eee; border-radius: 20px; }
+        progress::-webkit-progress-value { background: #394D5A; border-radius: 20px; }
+        progress::-moz-progress-bar { background: #394D5A; border-radius: 20px; }
+
+        .goal-metrics {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 15px 0;
+        }
+        .metric {
+            padding: 11px;
+            background: #fafafa;
+            border: 1px solid #eee;
+            border-radius: 9px;
+            min-width: 0;
+        }
+        .metric-label {
+            display: block;
+            margin-bottom: 5px;
+            color: #718995;
+            font-size: 11px;
+        }
+        .metric-value {
+            font-size: 14px;
+            font-weight: 700;
+            overflow-wrap: anywhere;
+        }
+        .remaining { color: #394D5A; }
+
+        .goal-meta {
+            margin: 13px 0;
+            padding-top: 12px;
+            border-top: 1px solid #eee;
+            color: #718995;
+            font-size: 12px;
+        }
+
+        .contribution-section {
+            margin-top: 17px;
+            padding-top: 14px;
+            border-top: 1px solid #eee;
+        }
+        .contribution-section h4 { margin-top: 0; }
+        .contribution-form .form-group { margin-bottom: 11px; }
+        .contribution-form button { width: 100%; }
+
+        .history-wrap { overflow-x: auto; }
+        table {
+            width: 100%;
+            min-width: 230px;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+        th, td {
+            padding: 10px 9px;
+            border-bottom: 1px solid #eee;
+            text-align: left;
+        }
+        th {
+            background: #fafafa;
+            color: #718995;
+            font-size: 11px;
+        }
+        tbody tr:last-child td { border-bottom: 0; }
+
+        .empty-history {
+            padding: 12px;
+            border-radius: 8px;
+            background: #fafafa;
+            color: #888;
+            font-size: 12px;
+        }
+        .empty-state {
+            padding: 28px 16px;
+            text-align: center;
+            color: #718995;
+            background: #fafafa;
+            border: 1px dashed #ddd;
+            border-radius: 9px;
+        }
+        .empty-state p { margin-top: 0; }
+        .muted { color: #888; }
+
+        @media (max-width: 800px) {
+            .layout { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 520px) {
+            header, .panel { padding: 17px; }
+            h1 { font-size: 24px; }
+            .goal-list { grid-template-columns: 1fr; }
+        }
+    
+</style>{% endblock %}
+{% block content %}
+<main class="layout">
+        <section class="panel">
+            <h2>Create a Savings Goal</h2>
+            <form method="POST" action="{{ url_for('savings_goals_page') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label for="name">Goal Name</label>
+                    <input type="text" id="name" name="name"
+                           placeholder="e.g. New Laptop, Emergency Fund" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="target_amount">Target Amount</label>
+                    <input type="number" id="target_amount" name="target_amount"
+                           min="0.01" step="0.01" placeholder="Enter target amount" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="currency">Currency</label>
+                    <select id="currency" name="currency" required>
+                        <option value="CNY">CNY (Chinese Yuan)</option>
+                        <option value="IDR">IDR (Indonesian Rupiah)</option>
+                        <option value="USD">USD (US Dollar)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="deadline">Target Date</label>
+                    <input type="date" id="deadline" name="deadline" required>
+                </div>
+
+                <button class="submit-button" type="submit">Create Goal</button>
+            </form>
+        </section>
+
+        <section class="panel">
+            <div class="goals-heading">
+                <h2>Your Savings Goals</h2>
+                <span class="count-label">{% if goal_details %}{{ goal_details|length }} goals{% else %}0 goals{% endif %}</span>
+            </div>
+
+            {% if goal_details %}
+                <div class="goal-list">
+                    {% for item in goal_details %}
+                        {% set goal = item.goal %}
+                        {% if goal.target_amount > 0 %}
+                            {% set percentage = (goal.current_amount / goal.target_amount * 100) %}
+                        {% else %}
+                            {% set percentage = 0 %}
+                        {% endif %}
+
+                        <article class="goal-card">
+                            <div class="goal-top">
+                                <h3>{{ goal.name }}</h3>
+                                <span class="goal-status">{{ item.status }}</span>
+                            </div>
+
+                            <div class="progress-header">
+                                <span>Goal progress</span>
+                                <strong>{{ "%.1f"|format(percentage) }}%</strong>
+                            </div>
+                            <progress max="100" value="{{ [percentage, 100]|min }}"></progress>
+
+                            <div class="goal-metrics">
+                                <div class="metric">
+                                    <span class="metric-label">Target</span>
+                                    <span class="metric-value">{{ "%.2f"|format(goal.target_amount) }} {{ goal.currency }}</span>
+                                </div>
+                                <div class="metric">
+                                    <span class="metric-label">Saved</span>
+                                    <span class="metric-value">{{ "%.2f"|format(goal.current_amount) }} {{ goal.currency }}</span>
+                                </div>
+                                <div class="metric">
+                                    <span class="metric-label">Remaining</span>
+                                    <span class="metric-value remaining">{{ "%.2f"|format(goal.target_amount - goal.current_amount) }} {{ goal.currency }}</span>
+                                </div>
+                                <div class="metric">
+                                    <span class="metric-label">Required Monthly Savings</span>
+                                    <span class="metric-value">{{ "%.2f"|format(item.required_monthly) }} {{ goal.currency }}</span>
+                                </div>
+                            </div>
+
+                            <p class="goal-meta">
+                                Deadline: <strong>{{ goal.deadline }}</strong>
+                                <span> · </span>
+                                Months remaining: <strong>{{ item.months_remaining }}</strong>
+                            </p>
+
+                            <div class="contribution-section">
+                                <h4>Add Savings Contribution</h4>
+                                <form class="contribution-form" method="POST"
+                                      action="{{ url_for('contribute_to_goal', goal_id=goal.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <div class="form-group">
+                                        <label for="amount-{{ goal.id }}">Contribution Amount</label>
+                                        <input type="number" id="amount-{{ goal.id }}" name="amount"
+                                               min="0.01" step="0.01" placeholder="Enter amount" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="date-{{ goal.id }}">Contribution Date</label>
+                                        <input type="date" id="date-{{ goal.id }}" name="contribution_date" required>
+                                    </div>
+                                    <button type="submit">Add Contribution</button>
+                                </form>
+                            </div>
+
+                            <div class="contribution-section">
+                                <h4>Contribution History</h4>
+                                {% if contributions_by_goal[goal.id] %}
+                                    <div class="history-wrap">
+                                        <table>
+                                            <thead>
+                                                <tr>
+                                                    <th>Date</th>
+                                                    <th>Amount</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for contribution in contributions_by_goal[goal.id] %}
+                                                    <tr>
+                                                        <td>{{ contribution.contribution_date }}</td>
+                                                        <td>{{ "%.2f"|format(contribution.amount) }} {{ goal.currency }}</td>
+                                                    </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                {% else %}
+                                    <div class="empty-history">No contributions recorded yet.</div>
+                                {% endif %}
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <p>No savings goals created yet.</p>
+                    <span class="muted">Create a goal to start tracking your savings progress.</span>
+                </div>
+            {% endif %}
+        </section>
+    </main>
+{% endblock %}
+{% block page_scripts %}{% endblock %}

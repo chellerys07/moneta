@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account | Moneta</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --cloud:#F1F3F4; --silver:#DCE1E3; --dusty-blue:#A9BBC5; --slate:#718995; --deep-navy:#394D5A; --ink:#29343B; }
+    * { box-sizing:border-box; }
+    body { min-height:100vh; margin:0; padding:28px 18px; display:flex; align-items:center; justify-content:center; background:var(--cloud); color:var(--ink); font-family:'Inter',Arial,sans-serif; }
+    .auth-card { width:100%; max-width:440px; padding:38px; background:#fff; border:1px solid var(--silver); border-radius:14px; }
+    .brand { margin:0 0 25px; color:var(--deep-navy); font-family:'Plus Jakarta Sans',sans-serif; font-size:29px; font-weight:700; letter-spacing:-1.6px; }
+    h1 { margin:0 0 9px; color:var(--ink); font-family:'Plus Jakarta Sans',sans-serif; font-size:27px; letter-spacing:-.7px; }
+    .subtitle { margin:0 0 27px; color:var(--slate); font-size:14px; line-height:1.55; }
+    .form-group { margin-bottom:17px; }
+    label { display:block; margin-bottom:7px; color:var(--ink); font-size:13px; font-weight:600; }
+    input { width:100%; min-height:46px; padding:11px 13px; border:1px solid var(--silver); border-radius:8px; background:#fff; color:var(--ink); font:inherit; }
+    input:focus { outline:2px solid var(--dusty-blue); border-color:var(--slate); }
+    button { width:100%; min-height:47px; margin-top:5px; border:0; border-radius:8px; background:var(--deep-navy); color:#fff; font:inherit; font-weight:700; cursor:pointer; }
+    button:hover { background:#293D49; }
+    .switch { margin:22px 0 0; text-align:center; color:var(--slate); font-size:13px; }
+    a { color:var(--deep-navy); font-weight:700; text-decoration:none; } a:hover { text-decoration:underline; }
+    .error { margin:0 0 17px; padding:11px 13px; border:1px solid #E5C5C0; border-radius:8px; background:#FBF0EE; color:#9C4F45; font-size:13px; }
+    @media(max-width:480px) { .auth-card { padding:28px 22px; } h1 { font-size:24px; } }
+  </style>
+</head>
+<body>
+  <main class="auth-card">
+    <div class="brand">moneta.</div>
+    <h1>Create your account</h1>
+    <p class="subtitle">Start managing your finances smarter with Moneta.</p>
+    {% if error %}<div class="error">{{ error }}</div>{% endif %}
+    <form method="POST" action="{{ url_for('register') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label for="full_name">Full Name</label>
+        <input type="text" id="full_name" name="full_name" autocomplete="name" required>
+      </div>
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" name="email" autocomplete="email" required>
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" autocomplete="new-password" minlength="8" required>
+      </div>
+      <button type="submit">Create Account</button>
+    </form>
+    <p class="switch">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+  </main>
+</body>
+</html>

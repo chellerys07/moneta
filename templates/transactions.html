@@ -1,0 +1,353 @@
+{% extends "base.html" %}
+{% block title %}Transactions | Moneta{% endblock %}
+{% block page_title %}Transactions{% endblock %}
+{% block page_subtitle %}{% if true %}<p>Record and manage your income and expenses in one place.</p>{% endif %}{% endblock %}
+{% block page_head %}{% endblock %}
+{% block page_styles %}<style>
+
+        * { box-sizing: border-box; }
+
+        a { color: #394D5A; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        .panel {
+            background: #fff;
+            border: 1px solid #DCE1E3;
+            border-radius: 12px;
+            padding: 22px;
+        }
+
+        h2 { margin: 0 0 18px; font-size: 20px; }
+        p { color: #718995; line-height: 1.5; }
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+            gap: 20px;
+            align-items: start;
+        }
+
+        .form-group { margin-bottom: 15px; }
+        label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #444;
+        }
+
+        input, select {
+            width: 100%;
+            min-height: 42px;
+            padding: 10px 12px;
+            border: 1px solid #d9d9df;
+            border-radius: 8px;
+            background: #fff;
+            color: #242424;
+            font: inherit;
+            font-size: 14px;
+        }
+
+        input:focus, select:focus {
+            outline: 2px solid #d9d1f4;
+            border-color: #394D5A;
+        }
+
+        button {
+            border: 0;
+            border-radius: 8px;
+            padding: 10px 14px;
+            background: #394D5A;
+            color: #fff;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        button:hover { background: #49378f; }
+        .submit-button { width: 100%; min-height: 43px; margin-top: 4px; }
+
+        .table-wrap { overflow-x: auto; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 720px;
+            font-size: 13px;
+        }
+
+        th, td {
+            padding: 13px 12px;
+            border-bottom: 1px solid #eee;
+            text-align: left;
+            vertical-align: middle;
+        }
+
+        th {
+            color: #718995;
+            background: #fafafa;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        tbody tr:last-child td { border-bottom: 0; }
+        tbody tr:hover { background: #fcfbff; }
+
+        .type-pill {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: capitalize;
+        }
+
+        .type-expense { color: #b42318; background: #fff0ee; }
+        .type-income { color: #18794e; background: #eaf7ef; }
+
+        .amount { font-weight: 700; white-space: nowrap; }
+        .amount.expense { color: #b42318; }
+        .amount.income { color: #18794e; }
+
+        .actions { display: flex; gap: 7px; white-space: nowrap; }
+        .actions form { margin: 0; }
+        .actions button {
+            padding: 7px 10px;
+            font-size: 12px;
+        }
+        .edit-button { background: #eeeaf8; color: #394D5A; }
+        .edit-button:hover { background: #e2dcf3; }
+        .delete-button { background: #fff0ee; color: #b42318; }
+        .delete-button:hover { background: #ffe1dd; }
+
+        .empty-state {
+            padding: 28px 16px;
+            text-align: center;
+            color: #718995;
+            background: #fafafa;
+            border: 1px dashed #ddd;
+            border-radius: 9px;
+        }
+
+        .muted { color: #888; }
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .section-heading h2 { margin: 0; }
+        .count-label { color: #888; font-size: 12px; }
+
+        /* Prevent transaction content from expanding the mobile page */
+        .layout {
+            width: 100%;
+            min-width: 0;
+            grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+        }
+
+        .layout > .panel {
+            min-width: 0;
+        }
+
+        .table-wrap {
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            overflow-x: auto;
+        }
+
+        table {
+            min-width: 720px;
+        }
+
+        @media (max-width: 800px) {
+            .layout {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+        
+        @media (max-width: 520px) {
+            header, .panel { padding: 17px; }
+            h1 { font-size: 24px; }
+        }
+    
+</style>{% endblock %}
+{% block content %}
+<div class="layout">
+        <section class="panel">
+            <h2>Add a Transaction</h2>
+            {% if accounts %}
+            <form method="POST" action="{{ url_for('transactions_page') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label for="type">Transaction Type</label>
+                    <select id="type" name="type" required>
+                        <option value="expense">Expense</option>
+                        <option value="income">Income</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="account_id">Account</label>
+                    <select id="account_id" name="account_id" required>
+                        {% for account in accounts %}
+                            <option value="{{ account.id }}">{{ account.name }} ({{ account.currency }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="category_id">Category</label>
+                    <select id="category_id" name="category_id" required>
+                        {% for category in categories %}
+                            <option
+                                value="{{ category.id }}"
+                                data-type="{{ category.type }}"
+                                {% if category.type == "expense" %}selected{% endif %}
+                            >{{ category.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="amount">Amount</label>
+                    <input type="number" id="amount" name="amount" min="0.01" step="0.01"
+                           placeholder="Enter amount" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="transaction_date">Date</label>
+                    <input type="date" id="transaction_date" name="transaction_date"
+                           value="{{ today }}" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Description <span class="muted">(optional)</span></label>
+                    <input type="text" id="description" name="description"
+                           placeholder="e.g. Lunch, monthly allowance">
+                </div>
+
+                <button class="submit-button" type="submit">Save Transaction</button>
+            </form>
+            {% else %}
+                <div class="empty-state">
+                    <p>You need to create an account before recording a transaction.</p>
+                    <a href="{{ url_for('accounts_page') }}">Go to Accounts</a>
+                </div>
+            {% endif %}
+        </section>
+
+        <section class="panel">
+            <div class="section-heading">
+                <h2>Transaction History</h2>
+                <span class="count-label">{% if transactions %}{{ transactions|length }} records{% else %}0 records{% endif %}</span>
+            </div>
+
+            {% if transactions %}
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Type</th>
+                                <th>Description</th>
+                                <th>Amount</th>
+                                <th>Account</th>
+                                <th>Category</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for transaction in transactions %}
+                                <tr>
+                                    <td>{{ transaction.transaction_date.strftime("%d %b %Y") if transaction.transaction_date else "-" }}</td>
+                                    <td>
+                                        <span class="type-pill type-{{ transaction.type }}">
+                                            {{ transaction.type }}
+                                        </span>
+                                    </td>
+                                    <td>{{ transaction.description or "-" }}</td>
+                                    <td class="amount {{ transaction.type }}">
+                                        {% if transaction.type == "income" %}+{% else %}-{% endif %}
+                                        {{ "%.2f"|format(transaction.amount) }}
+                                        {% for account in accounts %}
+                                            {% if account.id == transaction.account_id %}
+                                                {{ account.currency }}
+                                            {% endif %}
+                                        {% endfor %}
+                                    </td>
+                                    <td>
+                                        {% for account in accounts %}
+                                            {% if account.id == transaction.account_id %}
+                                                {{ account.name }}
+                                            {% endif %}
+                                        {% endfor %}
+                                    </td>
+                                    <td>
+                                        {% for category in categories %}
+                                            {% if category.id == transaction.category_id %}
+                                                {{ category.name }}
+                                            {% endif %}
+                                        {% endfor %}
+                                    </td>
+                                    <td>
+                                        <div class="actions">
+                                            <form method="GET" action="{{ url_for('edit_transaction', transaction_id=transaction.id) }}">
+                                                <button class="edit-button" type="submit">Edit</button>
+                                            </form>
+                                            <form method="POST"
+                                                  action="{{ url_for('delete_transaction', transaction_id=transaction.id) }}"
+                                                  onsubmit="return confirm('Are you sure you want to delete this transaction?');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <button class="delete-button" type="submit">Delete</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <p>No transactions recorded yet.</p>
+                    <span class="muted">Your transactions will appear here after you add one.</span>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+
+    <script>
+        const typeSelect = document.getElementById("type");
+        const categorySelect = document.getElementById("category_id");
+
+        function filterCategories() {
+            if (!typeSelect || !categorySelect) return;
+
+            const selectedType = typeSelect.value;
+            let firstVisibleOption = null;
+
+            for (const option of categorySelect.options) {
+                const matches = option.dataset.type === selectedType;
+                option.hidden = !matches;
+
+                if (matches && firstVisibleOption === null) {
+                    firstVisibleOption = option;
+                }
+            }
+
+            if (firstVisibleOption) {
+                firstVisibleOption.selected = true;
+            }
+        }
+
+        if (typeSelect && categorySelect) {
+            typeSelect.addEventListener("change", filterCategories);
+            filterCategories();
+        }
+    </script>
+{% endblock %}
+{% block page_scripts %}{% endblock %}

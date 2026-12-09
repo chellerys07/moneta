@@ -1,0 +1,359 @@
+{% extends "base.html" %}
+{% block title %}Budgets | Moneta{% endblock %}
+{% block page_title %}Budgets{% endblock %}
+{% block page_subtitle %}{% if true %}<p>Set spending limits and monitor how much of each budget you've used.</p>{% endif %}{% endblock %}
+{% block page_head %}{% endblock %}
+{% block page_styles %}<style>
+
+        * { box-sizing: border-box; }
+
+        a { color: #394D5A; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        header, .panel, .budget-card {
+            background: #fff;
+            border: 1px solid #DCE1E3;
+            border-radius: 12px;
+            padding: 22px;
+        }
+
+        header { margin-bottom: 20px; }
+        h1 { margin: 0 0 8px; font-size: 28px; }
+        h2 { margin: 0 0 18px; font-size: 20px; }
+        h3 { margin: 0; font-size: 17px; }
+        p { color: #718995; line-height: 1.5; }
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+            gap: 20px;
+            align-items: start;
+        }
+
+        .form-group { margin-bottom: 15px; }
+        label {
+            display: block;
+            margin-bottom: 7px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #444;
+        }
+
+        input, select {
+            width: 100%;
+            min-height: 42px;
+            padding: 10px 12px;
+            border: 1px solid #d9d9df;
+            border-radius: 8px;
+            background: #fff;
+            color: #242424;
+            font: inherit;
+            font-size: 14px;
+        }
+        input:focus, select:focus {
+            outline: 2px solid #d9d1f4;
+            border-color: #394D5A;
+        }
+
+        button {
+            border: 0;
+            border-radius: 8px;
+            padding: 10px 14px;
+            background: #394D5A;
+            color: #fff;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        button:hover { background: #49378f; }
+        .submit-button { width: 100%; min-height: 43px; margin-top: 4px; }
+
+        .custom-dates {
+            padding: 14px;
+            margin: 4px 0 15px;
+            border: 1px solid #eee;
+            border-radius: 9px;
+            background: #fafafa;
+        }
+
+        .budgets-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .budgets-heading h2 { margin: 0; }
+        .count-label { color: #888; font-size: 12px; }
+
+        .budget-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 14px;
+        }
+
+        .budget-card { padding: 18px; }
+        .budget-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .status-good { color: #18794e; background: #eaf7ef; }
+        .status-caution { color: #946200; background: #fff6df; }
+        .status-warning { color: #b54708; background: #fff0df; }
+        .status-over { color: #b42318; background: #fff0ee; }
+
+        .budget-numbers {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .number-box {
+            padding: 11px;
+            background: #fafafa;
+            border: 1px solid #eee;
+            border-radius: 9px;
+        }
+        .number-label {
+            display: block;
+            margin-bottom: 5px;
+            color: #718995;
+            font-size: 11px;
+        }
+        .number-value {
+            font-size: 15px;
+            font-weight: 700;
+            overflow-wrap: anywhere;
+        }
+        .remaining-value { color: #18794e; }
+        .remaining-negative { color: #b42318; }
+
+        .progress-heading {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin: 14px 0 7px;
+            color: #718995;
+            font-size: 12px;
+        }
+        progress {
+            display: block;
+            width: 100%;
+            height: 10px;
+            overflow: hidden;
+            border: 0;
+            border-radius: 20px;
+            background: #eee;
+            appearance: none;
+        }
+        progress::-webkit-progress-bar { background: #eee; border-radius: 20px; }
+        progress::-webkit-progress-value { background: #394D5A; border-radius: 20px; }
+        progress::-moz-progress-bar { background: #394D5A; border-radius: 20px; }
+        progress.budget-progress.warning::-webkit-progress-value,
+        progress.budget-progress.warning::-moz-progress-bar { background: #d99a24; }
+        progress.budget-progress.danger::-webkit-progress-value,
+        progress.budget-progress.danger::-moz-progress-bar { background: #d14b45; }
+
+        .period-text { margin: 13px 0 8px; font-size: 12px; color: #718995; }
+        .status-message { margin: 8px 0 14px; font-size: 13px; color: #555; }
+
+        .delete-button {
+            width: 100%;
+            color: #b42318;
+            background: #fff0ee;
+        }
+        .delete-button:hover { background: #ffe1dd; }
+
+        .empty-state {
+            padding: 28px 16px;
+            text-align: center;
+            color: #718995;
+            background: #fafafa;
+            border: 1px dashed #ddd;
+            border-radius: 9px;
+        }
+        .empty-state p { margin-top: 0; }
+        .muted { color: #888; }
+
+        @media (max-width: 800px) {
+            .layout { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 520px) {
+            header, .panel { padding: 17px; }
+            h1 { font-size: 24px; }
+            .budget-list { grid-template-columns: 1fr; }
+        }
+    
+</style>{% endblock %}
+{% block content %}
+<main class="layout">
+        <section class="panel">
+            <h2>Create a Budget</h2>
+            <form method="POST" action="{{ url_for('budgets_page') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label for="category_id">Expense Category</label>
+                    <select id="category_id" name="category_id" required>
+                        {% for category in categories %}
+                            <option value="{{ category.id }}">{{ category.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="amount">Budget Amount</label>
+                    <input type="number" id="amount" name="amount" min="0.01" step="0.01"
+                           placeholder="Enter budget amount" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="currency">Currency</label>
+                    <select id="currency" name="currency" required>
+                        <option value="CNY">CNY (Chinese Yuan)</option>
+                        <option value="IDR">IDR (Indonesian Rupiah)</option>
+                        <option value="USD">USD (US Dollar)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="period">Budget Period</label>
+                    <select id="period" name="period" required>
+                        <option value="weekly">Weekly</option>
+                        <option value="monthly" selected>Monthly</option>
+                        <option value="yearly">Yearly</option>
+                        <option value="custom">Custom</option>
+                    </select>
+                </div>
+
+                <div id="custom-dates" class="custom-dates" style="display: none;">
+                    <div class="form-group">
+                        <label for="start_date">Start Date</label>
+                        <input type="date" id="start_date" name="start_date">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="end_date">End Date</label>
+                        <input type="date" id="end_date" name="end_date">
+                    </div>
+                </div>
+
+                <button class="submit-button" type="submit">Create Budget</button>
+            </form>
+        </section>
+
+        <section class="panel">
+            <div class="budgets-heading">
+                <h2>Your Budgets</h2>
+                <span class="count-label">{% if budget_details %}{{ budget_details|length }} budgets{% else %}0 budgets{% endif %}</span>
+            </div>
+
+            {% if budget_details %}
+                <div class="budget-list">
+                    {% for item in budget_details %}
+                        <article class="budget-card">
+                            <div class="budget-top">
+                                <h3>{{ item.category_name }}</h3>
+                                {% if item.percentage >= 100 %}
+                                    <span class="status status-over">Over budget</span>
+                                {% elif item.percentage >= 80 %}
+                                    <span class="status status-warning">Near limit</span>
+                                {% elif item.percentage >= 60 %}
+                                    <span class="status status-caution">Watch spending</span>
+                                {% else %}
+                                    <span class="status status-good">On track</span>
+                                {% endif %}
+                            </div>
+
+                            <div class="budget-numbers">
+                                <div class="number-box">
+                                    <span class="number-label">Budget</span>
+                                    <span class="number-value">{{ "%.2f"|format(item.budget.amount) }} {{ item.budget.currency }}</span>
+                                </div>
+                                <div class="number-box">
+                                    <span class="number-label">Spent</span>
+                                    <span class="number-value">{{ "%.2f"|format(item.spent) }} {{ item.budget.currency }}</span>
+                                </div>
+                                <div class="number-box">
+                                    <span class="number-label">Remaining</span>
+                                    <span class="number-value {% if item.remaining < 0 %}remaining-negative{% else %}remaining-value{% endif %}">
+                                        {{ "%.2f"|format(item.remaining) }} {{ item.budget.currency }}
+                                    </span>
+                                </div>
+                                <div class="number-box">
+                                    <span class="number-label">Usage</span>
+                                    <span class="number-value">{{ "%.1f"|format(item.percentage) }}%</span>
+                                </div>
+                            </div>
+
+                            <div class="progress-heading">
+                                <span>Budget usage</span>
+                                <strong>{{ "%.1f"|format(item.percentage) }}%</strong>
+                            </div>
+                            <progress
+                                class="budget-progress {% if item.percentage >= 100 %}danger{% elif item.percentage >= 80 %}warning{% endif %}"
+                                max="100"
+                                value="{{ item.bar_width }}"
+                            ></progress>
+
+                            <p class="period-text">
+                                Period: {{ item.budget.start_date }} to {{ item.budget.end_date }}
+                            </p>
+
+                            {% if item.percentage >= 100 %}
+                                <p class="status-message">You've exceeded your budget. Review your spending for this category.</p>
+                            {% elif item.percentage >= 80 %}
+                                <p class="status-message">You're approaching your budget limit. Keep an eye on further expenses.</p>
+                            {% elif item.percentage >= 60 %}
+                                <p class="status-message">Your spending is increasing. Check your remaining budget before spending more.</p>
+                            {% else %}
+                                <p class="status-message">You're on track with your budget.</p>
+                            {% endif %}
+
+                            <form method="POST"
+                                  action="{{ url_for('delete_budget', budget_id=item.budget.id) }}"
+                                  onsubmit="return confirm('Are you sure you want to delete this budget?');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="delete-button" type="submit">Delete Budget</button>
+                            </form>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <p>No budgets created yet.</p>
+                    <span class="muted">Create a budget to start tracking your spending by category.</span>
+                </div>
+            {% endif %}
+        </section>
+    </main>
+
+    <script>
+        const periodSelect = document.getElementById("period");
+        const customDates = document.getElementById("custom-dates");
+        const startDate = document.getElementById("start_date");
+        const endDate = document.getElementById("end_date");
+
+        function updateDateFields() {
+            const isCustom = periodSelect.value === "custom";
+            customDates.style.display = isCustom ? "block" : "none";
+            startDate.required = isCustom;
+            endDate.required = isCustom;
+        }
+
+        periodSelect.addEventListener("change", updateDateFields);
+        updateDateFields();
+    </script>
+{% endblock %}
+{% block page_scripts %}{% endblock %}

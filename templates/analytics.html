@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}Spending Analytics | Moneta{% endblock %}
+{% block page_title %}Spending Analytics{% endblock %}
+{% block page_subtitle %}{% if true %}<p>Understand your income, expenses, and spending categories.</p>{% endif %}{% endblock %}
+{% block page_head %}<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>{% endblock %}
+{% block page_styles %}<style>
+        header, .panel, .summary-card {
+            background: white;
+            border: 1px solid #DCE1E3;
+            border-radius: 12px;
+            padding: 20px;
+        }
+        header { margin-bottom: 20px; }
+        a { color: #394D5A; }
+        .filter { margin: 18px 0; }
+        select, button { padding: 8px 10px; }
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 14px;
+            margin: 18px 0;
+        }
+        .summary-card p { margin-bottom: 4px; color: #718995; }
+        .summary-card strong { font-size: 1.35rem; }
+        .charts {
+            display: grid;
+            grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+            gap: 18px;
+        }
+        .panel { min-width: 0; margin-bottom: 18px; }
+        .chart-wrap { position: relative; min-height: 300px; }
+        .empty { color: #718995; }
+        @media (max-width: 760px) {
+            .charts { grid-template-columns: 1fr; }
+        }
+    
+</style>{% endblock %}
+{% block content %}
+<form class="filter" method="GET" action="{{ url_for('analytics_page') }}">
+        <label for="currency">Currency:</label>
+        <select id="currency" name="currency" onchange="this.form.submit()">
+            {% for currency in currencies %}
+                <option value="{{ currency }}"
+                    {% if currency == selected_currency %}selected{% endif %}>
+                    {{ currency }}
+                </option>
+            {% endfor %}
+        </select>
+        <noscript><button type="submit">Apply</button></noscript>
+    </form>
+
+    <p><strong>Period:</strong> Last 6 calendar months, including the current month (month-to-date).</p>
+
+    <section class="summary-grid">
+        <div class="summary-card">
+            <p>Total Income</p>
+            <strong>{{ "%.2f"|format(total_income) }} {{ selected_currency }}</strong>
+        </div>
+        <div class="summary-card">
+            <p>Total Expenses</p>
+            <strong>{{ "%.2f"|format(total_expenses) }} {{ selected_currency }}</strong>
+        </div>
+        <div class="summary-card">
+            <p>Net Cash Flow</p>
+            <strong>{{ "%.2f"|format(net_cash_flow) }} {{ selected_currency }}</strong>
+        </div>
+    </section>
+
+    <section class="charts">
+        <div class="panel">
+            <h2>Monthly Income vs Expenses</h2>
+            <div class="chart-wrap">
+                <canvas id="monthlyChart"></canvas>
+            </div>
+        </div>
+        <div class="panel">
+            <h2>Expenses by Category</h2>
+            {% if category_labels %}
+                <div class="chart-wrap">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            {% else %}
+                <p class="empty">No expense transactions found for this period.</p>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Monthly Breakdown</h2>
+        <table width="100%" cellpadding="9" cellspacing="0">
+            <thead>
+                <tr>
+                    <th align="left">Month</th>
+                    <th align="right">Income</th>
+                    <th align="right">Expenses</th>
+                    <th align="right">Net Cash Flow</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in monthly_data %}
+                    <tr>
+                        <td>{{ item.label }}</td>
+                        <td align="right">{{ "%.2f"|format(item.income) }}</td>
+                        <td align="right">{{ "%.2f"|format(item.expenses) }}</td>
+                        <td align="right">{{ "%.2f"|format(item.net) }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    <script id="monthly-data" type="application/json">{{ monthly_data | tojson }}</script>
+    <script id="category-labels" type="application/json">{{ category_labels | tojson }}</script>
+    <script id="category-values" type="application/json">{{ category_values | tojson }}</script>
+    <script id="selected-currency" type="application/json">{{ selected_currency | tojson }}</script>
+
+    <script>
+        // Read Flask-rendered JSON separately so the JavaScript editor
+        // does not mistake Jinja template expressions for JavaScript syntax.
+        const monthlyData = JSON.parse(
+            document.getElementById("monthly-data").textContent
+        );
+        const categoryLabels = JSON.parse(
+            document.getElementById("category-labels").textContent
+        );
+        const categoryValues = JSON.parse(
+            document.getElementById("category-values").textContent
+        );
+        const currency = JSON.parse(
+            document.getElementById("selected-currency").textContent
+        );
+
+        new Chart(document.getElementById("monthlyChart"), {
+            type: "bar",
+            data: {
+                labels: monthlyData.map(item => item.label),
+                datasets: [
+                    {
+                        label: "Income (" + currency + ")",
+                        data: monthlyData.map(item => item.income)
+                    },
+                    {
+                        label: "Expenses (" + currency + ")",
+                        data: monthlyData.map(item => item.expenses)
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+
+        if (categoryLabels.length > 0) {
+            new Chart(document.getElementById("categoryChart"), {
+                type: "doughnut",
+                data: {
+                    labels: categoryLabels,
+                    datasets: [{ label: "Expenses (" + currency + ")", data: categoryValues }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+    </script>
+{% endblock %}
+{% block page_scripts %}{% endblock %}
