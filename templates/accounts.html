@@ -185,7 +185,7 @@
             {% for currency, balance in balances_by_currency.items() %}
                 <div class="summary-card">
                     <span class="summary-label">Total Balance · {{ currency }}</span>
-                    <div class="summary-value">{{ "%.2f"|format(balance) }} {{ currency }}</div>
+                    <div class="summary-value">{{ "{:,.2f}".format(balance) }} {{ currency }}</div>
                 </div>
             {% endfor %}
         {% else %}
@@ -253,12 +253,12 @@
 
                             <span class="balance-label">Current Balance</span>
                             <div class="balance-value">
-                                {{ "%.2f"|format(account_balances[account.id]) }} {{ account.currency }}
+                                {{ "{:,.2f}".format(account_balances[account.id]) }} {{ account.currency }}
                             </div>
 
                             <div class="account-details">
                                 Opening Balance:
-                                <strong>{{ "%.2f"|format(account.opening_balance) }} {{ account.currency }}</strong>
+                                <strong>{{ "{:,.2f}".format(account.opening_balance) }} {{ account.currency }}</strong>
                             </div>
 
                             <form method="POST"

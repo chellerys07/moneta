@@ -54,15 +54,15 @@
     <section class="summary-grid">
         <div class="summary-card">
             <p>Total Income</p>
-            <strong>{{ "%.2f"|format(total_income) }} {{ selected_currency }}</strong>
+            <strong>{{ "{:,.2f}".format(total_income) }} {{ selected_currency }}</strong>
         </div>
         <div class="summary-card">
             <p>Total Expenses</p>
-            <strong>{{ "%.2f"|format(total_expenses) }} {{ selected_currency }}</strong>
+            <strong>{{ "{:,.2f}".format(total_expenses) }} {{ selected_currency }}</strong>
         </div>
         <div class="summary-card">
             <p>Net Cash Flow</p>
-            <strong>{{ "%.2f"|format(net_cash_flow) }} {{ selected_currency }}</strong>
+            <strong>{{ "{:,.2f}".format(net_cash_flow) }} {{ selected_currency }}</strong>
         </div>
     </section>
 
@@ -100,9 +100,9 @@
                 {% for item in monthly_data %}
                     <tr>
                         <td>{{ item.label }}</td>
-                        <td align="right">{{ "%.2f"|format(item.income) }}</td>
-                        <td align="right">{{ "%.2f"|format(item.expenses) }}</td>
-                        <td align="right">{{ "%.2f"|format(item.net) }}</td>
+                        <td align="right">{{ "{:,.2f}".format(item.income) }}</td>
+                        <td align="right">{{ "{:,.2f}".format(item.expenses) }}</td>
+                        <td align="right">{{ "{:,.2f}".format(item.net) }}</td>
                     </tr>
                 {% endfor %}
             </tbody>

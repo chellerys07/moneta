@@ -290,33 +290,33 @@
 
                             <div class="progress-header">
                                 <span>Goal progress</span>
-                                <strong>{{ "%.1f"|format(percentage) }}%</strong>
+                                <strong>{{ "{:,.1f}".format(percentage) }}%</strong>
                             </div>
                             <progress max="100" value="{{ [percentage, 100]|min }}"></progress>
 
                             <div class="goal-metrics">
                                 <div class="metric">
                                     <span class="metric-label">Target</span>
-                                    <span class="metric-value">{{ "%.2f"|format(goal.target_amount) }} {{ goal.currency }}</span>
+                                    <span class="metric-value">{{ "{:,.2f}".format(goal.target_amount) }} {{ goal.currency }}</span>
                                 </div>
                                 <div class="metric">
                                     <span class="metric-label">Saved</span>
-                                    <span class="metric-value">{{ "%.2f"|format(goal.current_amount) }} {{ goal.currency }}</span>
+                                    <span class="metric-value">{{ "{:,.2f}".format(goal.current_amount) }} {{ goal.currency }}</span>
                                 </div>
                                 <div class="metric">
                                     <span class="metric-label">Remaining</span>
-                                    <span class="metric-value remaining">{{ "%.2f"|format(goal.target_amount - goal.current_amount) }} {{ goal.currency }}</span>
+                                    <span class="metric-value remaining">{{ "{:,.2f}".format(goal.target_amount - goal.current_amount) }} {{ goal.currency }}</span>
                                 </div>
                                 <div class="metric">
                                     <span class="metric-label">Required Monthly Savings</span>
-                                    <span class="metric-value">{{ "%.2f"|format(item.required_monthly) }} {{ goal.currency }}</span>
+                                    <span class="metric-value">{{ "{:,.2f}".format(item.required_monthly) }} {{ goal.currency }}</span>
                                 </div>
                             </div>
 
                             <p class="goal-meta">
                                 Deadline: <strong>{{ goal.deadline }}</strong>
                                 <span> · </span>
-                                Months remaining: <strong>{{ item.months_remaining }}</strong>
+                                Months remaining: <strong>{{ "{:,.1f}".format(item.months_remaining) }}</strong>
                             </p>
 
                             <div class="contribution-section">
@@ -352,7 +352,7 @@
                                                 {% for contribution in contributions_by_goal[goal.id] %}
                                                     <tr>
                                                         <td>{{ contribution.contribution_date }}</td>
-                                                        <td>{{ "%.2f"|format(contribution.amount) }} {{ goal.currency }}</td>
+                                                        <td>{{ "{:,.2f}".format(contribution.amount) }} {{ goal.currency }}</td>
                                                     </tr>
                                                 {% endfor %}
                                             </tbody>

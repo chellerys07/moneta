@@ -279,27 +279,27 @@
                             <div class="budget-numbers">
                                 <div class="number-box">
                                     <span class="number-label">Budget</span>
-                                    <span class="number-value">{{ "%.2f"|format(item.budget.amount) }} {{ item.budget.currency }}</span>
+                                    <span class="number-value">{{ "{:,.2f}".format(item.budget.amount) }} {{ item.budget.currency }}</span>
                                 </div>
                                 <div class="number-box">
                                     <span class="number-label">Spent</span>
-                                    <span class="number-value">{{ "%.2f"|format(item.spent) }} {{ item.budget.currency }}</span>
+                                    <span class="number-value">{{ "{:,.2f}".format(item.spent) }} {{ item.budget.currency }}</span>
                                 </div>
                                 <div class="number-box">
                                     <span class="number-label">Remaining</span>
                                     <span class="number-value {% if item.remaining < 0 %}remaining-negative{% else %}remaining-value{% endif %}">
-                                        {{ "%.2f"|format(item.remaining) }} {{ item.budget.currency }}
+                                        {{ "{:,.2f}".format(item.remaining) }} {{ item.budget.currency }}
                                     </span>
                                 </div>
                                 <div class="number-box">
                                     <span class="number-label">Usage</span>
-                                    <span class="number-value">{{ "%.1f"|format(item.percentage) }}%</span>
+                                    <span class="number-value">{{ "{:,.1f}".format(item.percentage) }}%</span>
                                 </div>
                             </div>
 
                             <div class="progress-heading">
                                 <span>Budget usage</span>
-                                <strong>{{ "%.1f"|format(item.percentage) }}%</strong>
+                                <strong>{{ "{:,.1f}".format(item.percentage) }}%</strong>
                             </div>
                             <progress
                                 class="budget-progress {% if item.percentage >= 100 %}danger{% elif item.percentage >= 80 %}warning{% endif %}"

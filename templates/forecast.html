@@ -38,7 +38,7 @@
     <section class="forecast-card">
         <p>Forecasted expenses for {{ forecast_month_label }}</p>
         <div class="forecast-value">
-            {{ "%.2f"|format(forecast_amount) }} {{ selected_currency }}
+            {{ "{:,.2f}".format(forecast_amount) }} {{ selected_currency }}
         </div>
         <p class="note">
             This is an estimate based on the three most recently completed calendar months,
@@ -79,7 +79,7 @@
                     {% endif %}
                     <tr>
                         <td>{{ item.label }}</td>
-                        <td align="right">{{ "%.2f"|format(item.amount) }} {{ selected_currency }}</td>
+                        <td align="right">{{ "{:,.2f}".format(item.amount) }} {{ selected_currency }}</td>
                         <td align="right">{{ weight }}%</td>
                     </tr>
                 {% endfor %}

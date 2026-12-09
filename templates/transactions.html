@@ -272,7 +272,7 @@
                                     <td>{{ transaction.description or "-" }}</td>
                                     <td class="amount {{ transaction.type }}">
                                         {% if transaction.type == "income" %}+{% else %}-{% endif %}
-                                        {{ "%.2f"|format(transaction.amount) }}
+                                        {{ "{:,.2f}".format(transaction.amount) }}
                                         {% for account in accounts %}
                                             {% if account.id == transaction.account_id %}
                                                 {{ account.currency }}

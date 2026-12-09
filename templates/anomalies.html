@@ -85,14 +85,14 @@
                             <td>{{ item.category_name }}</td>
                             <td>{{ item.transaction.description or "—" }}</td>
                             <td class="numeric flag">
-                                {{ "%.2f"|format(item.transaction.amount) }} {{ item.currency }}
+                                {{ "{:,.2f}".format(item.transaction.amount) }} {{ item.currency }}
                             </td>
                             <td class="numeric">
-                                {{ "%.2f"|format(item.average) }} {{ item.currency }}
+                                {{ "{:,.2f}".format(item.average) }} {{ item.currency }}
                             </td>
                             <td class="numeric">
                                 {% if item.z_score is not none %}
-                                    {{ "%.2f"|format(item.z_score) }}
+                                    {{ "{:,.2f}".format(item.z_score) }}
                                 {% else %}
                                     Above 2× baseline
                                 {% endif %}
