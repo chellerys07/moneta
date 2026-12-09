@@ -443,7 +443,10 @@ def budgets_page():
     user_id = session["user_id"]
 
     if request.method == "POST":
-        category_id = request.form.get("category_id")
+        try:
+            category_id = int(request.form.get("category_id", ""))
+        except (TypeError, ValueError):
+            return "Invalid expense category!"
         period = request.form.get("period")
         currency = request.form.get("currency")
 
