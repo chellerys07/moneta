@@ -838,8 +838,11 @@ def transactions_page():
     user_id = session["user_id"]
 
     if request.method == "POST":
-        account_id = request.form.get("account_id")
-        category_id = request.form.get("category_id")
+        try:
+            account_id = int(request.form.get("account_id", ""))
+            category_id = int(request.form.get("category_id", ""))
+        except (TypeError, ValueError):
+            return "Invalid account or category!"
         transaction_type = request.form.get("type")
         description = request.form.get("description", "").strip()
 
@@ -961,8 +964,11 @@ def edit_transaction(transaction_id):
     ).first_or_404()
 
     if request.method == "POST":
-        account_id = request.form.get("account_id")
-        category_id = request.form.get("category_id")
+        try:
+            account_id = int(request.form.get("account_id", ""))
+            category_id = int(request.form.get("category_id", ""))
+        except (TypeError, ValueError):
+            return "Invalid account or category!"
         transaction_type = request.form.get("type")
         description = request.form.get("description", "").strip()
 
