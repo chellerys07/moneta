@@ -80,8 +80,7 @@ def protect_against_csrf():
 
 @app.route("/")
 def home():
-    return "Welcome to Moneta!"
-
+    return redirect(url_for("login"))
 
 
 @app.route("/register", methods=["GET", "POST"])
