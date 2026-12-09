@@ -79,7 +79,7 @@ def protect_against_csrf():
 
 
 @app.route("/")
-def home():
+def index():
     return redirect(url_for("register"))
 
 
